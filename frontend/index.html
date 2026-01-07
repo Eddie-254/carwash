@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Wash Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">🚗 CarWash Pro</h1>
+                <div class="header-stats">
+                    <div class="stat-badge">
+                        <span class="stat-label">Queue</span>
+                        <span class="stat-value" id="queueCount">0</span>
+                    </div>
+                    <div class="stat-badge">
+                        <span class="stat-label">Today</span>
+                        <span class="stat-value" id="todayRevenue">KES 0</span>
+                    </div>
+                </div>
+                <button class="btn-icon" onclick="showCustomers()">👥</button>
+                <button class="btn-icon" onclick="showReports()">📊</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Active Bay View (Default) -->
+            <div id="bayView" class="view active">
+                <div class="action-bar">
+                    <button class="btn-primary btn-large" onclick="showCheckIn()">
+                        ➕ NEW CAR ARRIVAL
+                    </button>
+                </div>
+
+                <div class="section">
+                    <h2 class="section-title">In Progress</h2>
+                    <div id="activeJobs" class="job-grid">
+                        <!-- Job cards will be inserted here -->
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2 class="section-title">Completed Today</h2>
+                    <div id="completedJobs" class="job-list">
+                        <!-- Completed jobs will be listed here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Check-In View -->
+            <div id="checkInView" class="view">
+                <div class="view-header">
+                    <button class="btn-back" onclick="showBayView()">← Back</button>
+                    <h2>New Car Check-In</h2>
+                </div>
+
+                <div class="form-container">
+                    <div class="form-group">
+                        <label class="form-label">Registration Number</label>
+                        <input type="text" id="plateNumber" class="input-large" placeholder="KCA123B"
+                            oninput="this.value = this.value.toUpperCase(); searchVehicle()">
+                        <div id="vehicleInfo" class="info-box"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Customer Phone</label>
+                        <input type="tel" id="customerPhone" class="input-large" placeholder="254722123456"
+                            oninput="searchCustomer()">
+                        <div id="customerInfo" class="info-box"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Select Services</label>
+                        <div id="serviceGrid" class="service-grid">
+                            <!-- Service tiles will be inserted here -->
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Assign Staff (Optional)</label>
+                        <div id="staffGrid" class="staff-grid">
+                            <!-- Staff checkboxes will be inserted here -->
+                        </div>
+                    </div>
+
+                    <div class="form-summary">
+                        <div class="summary-row">
+                            <span>Total:</span>
+                            <span id="totalAmount" class="amount">KES 0</span>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary btn-large" onclick="createJob()">
+                        START WASH & CREATE JOB
+                    </button>
+                </div>
+            </div>
+
+            <!-- Payment View -->
+            <div id="paymentView" class="view">
+                <div class="view-header">
+                    <button class="btn-back" onclick="showBayView()">← Back</button>
+                    <h2>Payment</h2>
+                </div>
+
+                <div class="payment-container">
+                    <div class="payment-summary">
+                        <div class="vehicle-display" id="paymentVehicle"></div>
+                        <div class="amount-display">
+                            <span class="amount-label">Total Due</span>
+                            <span class="amount-value" id="paymentAmount">KES 0</span>
+                        </div>
+                        <div class="amount-display" id="amountPaidDisplay" style="display:none;">
+                            <span class="amount-label">Paid</span>
+                            <span class="amount-value paid" id="amountPaid">KES 0</span>
+                        </div>
+                        <div class="amount-display" id="remainingDisplay" style="display:none;">
+                            <span class="amount-label">Remaining</span>
+                            <span class="amount-value remaining" id="remainingAmount">KES 0</span>
+                        </div>
+                    </div>
+
+                    <div class="payment-methods">
+                        <button class="payment-method-btn mpesa" onclick="initiateMpesaPayment()">
+                            <span class="method-icon">📱</span>
+                            <span class="method-name">M-PESA (STK PUSH)</span>
+                        </button>
+                        <button class="payment-method-btn cash" onclick="showCashPayment()">
+                            <span class="method-icon">💵</span>
+                            <span class="method-name">CASH / MANUAL CODE</span>
+                        </button>
+                    </div>
+
+                    <div id="mpesaStatus" class="mpesa-status" style="display:none;">
+                        <div class="spinner"></div>
+                        <p>Waiting for customer to enter PIN...</p>
+                        <p class="phone-display" id="mpesaPhone"></p>
+                    </div>
+
+                    <div id="cashForm" class="cash-form" style="display:none;">
+                        <div class="form-group">
+                            <label class="form-label">Amount</label>
+                            <input type="number" id="cashAmount" class="input-large" placeholder="500">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">M-Pesa Code (Optional)</label>
+                            <input type="text" id="mpesaCode" class="input-large" placeholder="RFG123...">
+                        </div>
+                        <button class="btn-primary btn-large" onclick="recordCashPayment()">
+                            RECORD PAYMENT
+                        </button>
+                    </div>
+
+                    <div id="paymentSuccess" class="payment-success" style="display:none;">
+                        <div class="success-icon">✓</div>
+                        <h3>Payment Confirmed!</h3>
+                        <p id="receiptNumber"></p>
+                        <button class="btn-primary btn-large" onclick="showBayView()">
+                            CLOSE & RELEASE CAR
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customers View -->
+            <div id="customersView" class="view">
+                <div class="view-header">
+                    <button class="btn-back" onclick="showBayView()">← Back</button>
+                    <h2>Customers</h2>
+                </div>
+
+                <div class="customers-container">
+                    <div class="search-bar">
+                        <input type="text" id="customerSearch" class="input-large"
+                            placeholder="Search by phone or name..." oninput="searchAllCustomers()">
+                    </div>
+
+                    <div class="customers-stats">
+                        <div class="stat-card">
+                            <div class="stat-card-label">Total Customers</div>
+                            <div class="stat-card-value" id="totalCustomers">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-card-label">Active This Month</div>
+                            <div class="stat-card-value" id="activeCustomers">0</div>
+                        </div>
+                    </div>
+
+                    <div id="customersList" class="customers-list">
+                        <!-- Customer cards will be inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports View -->
+            <div id="reportsView" class="view">
+                <div class="view-header">
+                    <button class="btn-back" onclick="showBayView()">← Back</button>
+                    <h2>Daily Report</h2>
+                </div>
+
+                <div class="report-container">
+                    <div class="report-stats">
+                        <div class="report-card">
+                            <div class="report-label">Total Revenue</div>
+                            <div class="report-value" id="reportRevenue">KES 0</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-label">Total Jobs</div>
+                            <div class="report-value" id="reportJobs">0</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-label">M-Pesa</div>
+                            <div class="report-value" id="reportMpesa">KES 0</div>
+                        </div>
+                        <div class="report-card">
+                            <div class="report-label">Cash</div>
+                            <div class="report-value" id="reportCash">KES 0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
